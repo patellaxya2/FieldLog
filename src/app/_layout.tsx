@@ -8,7 +8,7 @@ export default function Layout() {
         contentStyle: { backgroundColor: "#f4f6f3" },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "FieldLog" }} />
+      <Stack.Screen name="index" options={{ title: "FieldLog", headerShown: false }} />
       <Stack.Screen name="log" options={{ title: "Log visit" }} />
     </Stack>
   );

@@ -35,6 +35,7 @@ export default function Log() {
   return (
     <ScrollView
       automaticallyAdjustKeyboardInsets
+      contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }}
     >

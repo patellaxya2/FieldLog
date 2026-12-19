@@ -43,7 +43,7 @@ export default function Home() {
   );
   const count = rows.filter((v) => v.synced).length;
   return (
-    <SafeAreaView edges={["bottom"]} style={s.page}>
+    <SafeAreaView style={s.page}>
       <Text style={s.label}>
         {new Date().toLocaleDateString(undefined, {
           weekday: "long",
