@@ -1,7 +1,7 @@
 # FieldLog
 
 A two-screen Expo app for recording shop visits on iOS or Android.
-[Watch the FieldLog demo on Google Drive](https://drive.google.com/file/d/1bUdKoTqX6v5XB9svKg-sxPoSgwC9Tk9s/view?usp=sharing)
+[Demo Link](https://drive.google.com/file/d/1bUdKoTqX6v5XB9svKg-sxPoSgwC9Tk9s/view?usp=sharing)
 
 
 ## Run
