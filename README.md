@@ -1,56 +1,30 @@
-# Welcome to your Expo app 👋
+# FieldLog
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A two-screen Expo app for recording shop visits on iOS or Android.
 
-## Get started
+## Run
 
-1. Install dependencies
+Use Node 24, npm and an Expo Go installation compatible with the Expo SDK in package.json. Start an emulator or simulator first.
 
-   ```bash
-   npm install
-   ```
+    npm ci && npm start
 
-2. Start the app
+Press i for iOS or a for Android. On subsequent launches use npm start.
+The development server must remain available when reloading the JavaScript bundle.
 
-   ```bash
-   npx expo start
-   ```
+## Try it
 
-In the output, you'll find options to open the app in a
+1. Save a visit with the shop name Retry Demo while online. The stub rejects its first request. Watch the failed badge change to synced after the next eligible retry or tap Retry pending visits.
+2. Disconnect the device from the internet and save another visit. It should appear immediately as pending.
+3. Restore connectivity with the list open. Check that the visit syncs and that reopening the app retains both records.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Design
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+SQLite stores each visit before navigation returns to the list. The list uses local midnight boundaries. The worker reads unsynced rows across all dates. It runs from the list on focus, connectivity changes, foregrounding and a five-second timer. Failed attempts persist their next eligible time, starting at five seconds and doubling to a five-minute cap. Manual retry skips this delay.
 
-## Get a fresh project
+The in-process mock endpoint acknowledges visits by ID. Its memory resets on restart. Synced means acknowledged by this stub, with no remote backup. No worker runs after termination. Next I would implement a durable server endpoint with idempotent writes keyed by visit ID.
 
-When you're ready, run:
+## Checks
 
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- npm test runs the sync tests with Node's test runner.
+- npx tsc --noEmit checks types.
+- npm run lint checks the app source.

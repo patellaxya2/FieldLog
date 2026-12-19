@@ -1,98 +1,107 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import NetInfo from "@react-native-community/netinfo";
+import { router, useFocusEffect } from "expo-router";
+import { useState, useCallback } from "react";
+import { AppState, FlatList, Text, View, Alert } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { today, sync } from "../store";
+import { styles as s, Action } from "../ui";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+export default function Home() {
+  const [rows, refresh] = useState(today);
+  const [online, setOnline] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const run = useCallback(async (force = false) => {
+    refresh(today());
+    const net = await NetInfo.fetch();
+    const connected = !!net.isConnected && net.isInternetReachable !== false;
+    setOnline(connected);
+    if (!connected || AppState.currentState !== "active") return;
+    setBusy(true);
+    try {
+      await sync(force);
+    } catch {
+      Alert.alert("Sync interrupted", "Your saved visits will be retried.");
+    } finally {
+      refresh(today());
+      setBusy(false);
+    }
+  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      refresh(today());
+      const unsubscribe = NetInfo.addEventListener(() => void run());
+      const listener = AppState.addEventListener("change", (state) => {
+        if (state === "active") void run();
+      });
+      const timer = setInterval(() => void run(), 5000);
+      return () => {
+        unsubscribe();
+        listener.remove();
+        clearInterval(timer);
+      };
+    }, [run]),
+  );
+  const count = rows.filter((v) => v.synced).length;
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <SafeAreaView edges={["bottom"]} style={s.page}>
+      <Text style={s.label}>
+        {new Date().toLocaleDateString(undefined, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+        })}
+      </Text>
+      <Text style={s.title}>Today’s visits</Text>
+      <View style={s.summary}>
+        <Text style={s.white}>
+          {rows.length} visits · {count} synced · {rows.length - count} pending
+        </Text>
+        {online ? (
+          <Text
+            accessibilityRole="button"
+            onPress={() => void run(true)}
+            style={s.white}
+          >
+            {busy && rows.length > count
+              ? "Syncing…"
+              : "Retry pending visits  ↻"}
+          </Text>
+        ) : (
+          <Text style={s.white}>Offline · Visits stay on this phone</Text>
+        )}
+      </View>
+      <FlatList
+        data={rows}
+        ListEmptyComponent={
+          <Text style={s.label}>No visits yet. Log your first shop below.</Text>
+        }
+        renderItem={({ item: v }) => (
+          <View style={s.card}>
+            <Text style={s.shop}>{v.shop}</Text>
+            <Text>
+              {v.outcome} ·{" "}
+              {new Date(v.created).toLocaleTimeString(undefined, {
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </Text>
+            {!!v.note && <Text style={s.label}>{v.note}</Text>}
+            <Text
+              style={{
+                color: v.synced ? "#12674e" : "#965009",
+                fontWeight: "600",
+              }}
+            >
+              {v.synced
+                ? "✓ Synced"
+                : v.attempts
+                  ? "Sync failed · Will retry"
+                  : "Pending sync"}
+            </Text>
+          </View>
+        )}
+      />
+      <Action title="+  Log visit" onPress={() => router.push("/log")} />
+    </SafeAreaView>
   );
 }
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-});
